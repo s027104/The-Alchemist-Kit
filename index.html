@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Molecular STEM Kit</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f6;
+            color: #31333F;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header { text-align: center; margin-bottom: 20px; }
+        
+        /* --- TAB NAVIGATION STYLES --- */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            background-color: #e0e0e0;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            flex: 1;
+        }
+        .tab-btn.active {
+            background-color: #FF4B4B;
+            color: white;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* --- SCANNER STYLES --- */
+        .camera-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        video {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 8px;
+            background: black;
+            transform: scaleX(-1); 
+        }
+        .btn-group { display: flex; gap: 10px; width: 100%; max-width: 400px; margin-top: 15px; }
+        button { border: none; padding: 12px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; flex: 1; }
+        #snap-btn { background-color: #FF4B4B; color: white; }
+        #snap-btn:hover { background-color: #ff3333; }
+        #snap-btn:disabled { background-color: #cccccc; cursor: not-allowed; }
+        #switch-cam-btn { background-color: #e0e0e0; color: #333; flex: 0.4; }
+        #switch-cam-btn:hover { background-color: #d0d0d0; }
+        .results-box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; }
+        .success-text { color: #0f5132; background-color: #d1e7dd; padding: 10px; border-radius: 5px; font-weight: bold;}
+        .info-text { color: #055160; background-color: #cff4fc; padding: 15px; border-radius: 5px; margin-top: 15px;}
+        canvas { display: none; }
+
+        /* --- CHATBOT STYLES --- */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 500px;
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 5px;
+        }
+        .msg { padding: 10px 15px; border-radius: 8px; max-width: 85%; word-wrap: break-word; line-height: 1.4; }
+        .msg-user { background: #e2e8f0; align-self: flex-end; }
+        .msg-ai { background: #cff4fc; align-self: flex-start; color: #055160; }
+        .msg-ai pre { background: white; padding: 10px; border-radius: 5px; overflow-x: auto; font-family: monospace; font-size: 14px; border: 1px solid #bae0e5;}
+        .chat-input-area { display: flex; gap: 10px; }
+        #chat-input { flex: 1; padding: 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 16px; }
+        #chat-send { background: #FF4B4B; color: white; flex: 0.3; }
+        #chat-send:hover { background: #ff3333; }
+        #chat-send:disabled { background: #cccccc; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🧪 STEM Kit Platform</h1>
+        <p>JAHK Company Programme Demo</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('scanner')">📸 Scanner</button>
+        <button class="tab-btn" onclick="switchTab('tutor')">🤖 AI Tutor</button>
+    </div>
+
+    <div id="scanner" class="tab-content active">
+        <div class="camera-container">
+            <video id="webcam" autoplay playsinline></video>
+            <div class="btn-group">
+                <button id="snap-btn">📸 Scan Molecule</button>
+                <button id="switch-cam-btn">🔄 Flip</button>
+            </div>
+            <p id="loading-text" style="display:none; margin-top: 15px;">⏳ Scanning atoms with YOLOv8...</p>
+        </div>
+
+        <canvas id="canvas"></canvas>
+
+        <div class="results-box" id="results-container">
+            <div class="success-text">✅ Scan Complete!</div>
+            <h3>Detected Atoms:</h3>
+            <ul id="atom-list"></ul>
+            <h3>AI Analysis:</h3>
+            <div class="info-text" id="ai-analysis"></div>
+        </div>
+    </div>
+
+    <div id="tutor" class="tab-content">
+        <div class="chat-container">
+            <div class="chat-history" id="chat-history">
+                <div class="msg msg-ai">Hi! I'm your JAHK Chemistry Tutor. What molecule would you like to build today?</div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="e.g., How do I build Methane?">
+                <button id="chat-send">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- UI: TAB SWITCHING LOGIC ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        // --- 1. THE JAHK DATABASE ---
+        const moleculeDb = {
+            "1,0,2,0": { compound: "Carbon Dioxide (CO2)", desc: "The most prominent greenhouse gas driving global climate change.", fact: "Trees actually 'breathe' this in to grow!" },
+            "1,0,1,0": { compound: "Carbon Monoxide (CO)", desc: "A dangerous, invisible primary pollutant gas.", fact: "This is why cars have catalytic converters." },
+            "1,4,0,0": { compound: "Methane (CH4)", desc: "A massively powerful greenhouse gas tied to agriculture.", fact: "Over a 20-year period, Methane traps over 80 times more heat than CO2!" },
+            "2,6,0,0": { compound: "Ethane (C2H6)", desc: "A volatile organic compound (VOC) that creates smog.", fact: "It is the second most common gas found in natural gas." },
+            "2,4,0,0": { compound: "Ethene / Ethylene (C2H4)", desc: "A highly reactive VOC emitted by industrial plants.", fact: "Plants use this gas as a natural hormone to trigger fruit ripening!" },
+            "0,0,3,0": { compound: "Ozone (O3)", desc: "A harmful respiratory pollutant at ground level.", fact: "Ground-level ozone forms when other pollutants 'bake' in the hot sun." },
+            "0,2,1,0": { compound: "Water Vapor (H2O)", desc: "The most abundant greenhouse gas on Earth.", fact: "As Earth gets hotter, the air holds more water vapor, trapping more heat!" },
+            "0,2,2,0": { compound: "Hydrogen Peroxide (H2O2)", desc: "A reactive chemical that plays a role in acid rain.", fact: "You probably have this in your medicine cabinet!" },
+            "1,2,1,0": { compound: "Formaldehyde (CH2O)", desc: "A toxic indoor and outdoor air pollutant.", fact: "It off-gases from fresh paint and glued wood." },
+            "2,6,1,0": { compound: "Ethanol OR Dimethyl Ether (C2H6O)", desc: "An isomer! Depending on bonds, this is an alcohol or ether.", fact: "Ethanol is often mixed into gasoline to reduce emissions." },
+            "0,0,2,1": { compound: "Sulfur Dioxide (SO2)", desc: "A harsh gas emitted by coal power plants.", fact: "Volcanic eruptions release millions of tons of SO2!" },
+            "0,0,3,1": { compound: "Sulfur Trioxide (SO3)", desc: "A highly reactive secondary pollutant.", fact: "This gas is the direct 'bridge' between pollution and acid rain." },
+            "0,2,4,1": { compound: "Sulfuric Acid (H2SO4)", desc: "The primary chemical component of acid rain.", fact: "Governments forced factories to install 'scrubbers' to stop this." },
+            "0,2,3,1": { compound: "Sulfurous Acid (H2SO3)", desc: "A weaker acid contributing to acid rain.", fact: "It is rarely found as a pure liquid, only dissolved in water." },
+            "0,2,0,1": { compound: "Hydrogen Sulfide (H2S)", desc: "A highly toxic, flammable gas.", fact: "If you smell 'rotten eggs', you are smelling H2S!" },
+            "1,0,1,1": { compound: "Carbonyl Sulfide (COS)", desc: "The most abundant sulfur gas in the atmosphere.", fact: "It is naturally emitted by oceans and volcanoes." }
+        };
+
+        // --- 2. CAMERA SETUP & TOGGLE LOGIC ---
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('canvas');
+        const snapBtn = document.getElementById('snap-btn');
+        const switchCamBtn = document.getElementById('switch-cam-btn');
+        const loadingText = document.getElementById('loading-text');
+        const resultsContainer = document.getElementById('results-container');
+        const atomList = document.getElementById('atom-list');
+        const aiAnalysis = document.getElementById('ai-analysis');
+
+        let currentStream = null;
+        let currentFacingMode = "user"; 
+
+        async function startCamera() {
+            if (currentStream) { currentStream.getTracks().forEach(track => track.stop()); }
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: currentFacingMode } });
+                video.srcObject = currentStream;
+                if (currentFacingMode === "environment") { video.style.transform = "scaleX(1)"; } 
+                else { video.style.transform = "scaleX(-1)"; }
+            } catch (err) { console.error(err); }
+        }
+        startCamera();
+
+        switchCamBtn.addEventListener('click', () => {
+            currentFacingMode = currentFacingMode === "user" ? "environment" : "user";
+            startCamera();
+        });
+
+        // --- 3. SCANNER LOGIC ---
+        snapBtn.addEventListener('click', async () => {
+            snapBtn.disabled = true;
+            loadingText.innerText = "⏳ Scanning atoms with YOLOv8...";
+            loadingText.style.display = "block";
+            resultsContainer.style.display = "none";
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            if (currentFacingMode === "user") { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const base64Image = canvas.toDataURL('image/jpeg').split(',')[1];
+            const ROBOFLOW_API_KEY = "SvGtwZwro33EF69oAYEf";
+            const upload_url = `https://detect.roboflow.com/atom-identification/3?api_key=${ROBOFLOW_API_KEY}`;
+
+            try {
+                const response = await fetch(upload_url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: base64Image
+                });
+                if (!response.ok) throw new Error(`Roboflow Error: ${response.status}`);
+                const data = await response.json();
+                await processResults(data.predictions);
+            } catch (error) {
+                alert("Failed to connect to Vision AI. Check console.");
+                snapBtn.disabled = false; loadingText.style.display = "none";
+            }
+        });
+
+        async function processResults(predictions) {
+            let counts = { c: 0, h: 0, o: 0, s: 0 };
+            predictions.forEach(pred => {
+                const cls = pred.class.toLowerCase();
+                if (cls === "blue_carbon") counts.c++;
+                else if (cls === "hydrogen_white") counts.h++;
+                else if (cls === "black_oxygen") counts.o++;
+                else if (cls === "sulfur_green") counts.s++;
+            });
+
+            atomList.innerHTML = `
+                <li>🔵 Blue (Carbon): ${counts.c}</li>
+                <li>⚪ White (Hydrogen): ${counts.h}</li>
+                <li>⚫ Black (Oxygen): ${counts.o}</li>
+                <li>🟢 Green (Sulfur): ${counts.s}</li>
+            `;
+
+            const dbKey = `${counts.c},${counts.h},${counts.o},${counts.s}`;
+            const totalAtoms = counts.c + counts.h + counts.o + counts.s;
+            resultsContainer.style.display = "block";
+
+            if (moleculeDb[dbKey]) {
+                const match = moleculeDb[dbKey];
+                aiAnalysis.innerHTML = `<h4 style="margin-top:0;">Compound: ${match.compound}</h4><p><strong>Description:</strong> ${match.desc}</p><p><strong>Fun Fact:</strong> ${match.fact}</p>`;
+                snapBtn.disabled = false; loadingText.style.display = "none";
+            } else if (totalAtoms === 0) {
+                aiAnalysis.innerHTML = "<p>Please place your molecule in the frame!</p>";
+                snapBtn.disabled = false; loadingText.style.display = "none";
+            } else {
+                aiAnalysis.innerHTML = "<p><em>⏳ Asking Generative AI to identify this structure...</em></p>";
+                const COHERE_API_KEY = "7fpoD6klpY1xHOpaOwZoC7kfGVlQqBbv4w7PQJam";
+                try {
+                    const cohereResponse = await fetch("https://api.cohere.com/v2/chat", {
+                        method: "POST",
+                        headers: { "Authorization": `Bearer ${COHERE_API_KEY}`, "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            model: "command-r-plus-08-2024",
+                            messages: [
+                                { role: "system", content: "You are a JAHK chemistry tutor. Identify the molecule built based strictly on the atom count provided, do not assume extra atoms. The atoms included should form 1 single molecule. If impossible, playfully say they invented an unstable structure. Format: <p><strong>Compound:</strong> [Name/Formula]</p><p><strong>Description:</strong> [1 sentence]</p><p><strong>Fun Fact:</strong> [1 fact]</p>." },
+                                { role: "user", content: `I have exactly ${counts.c} Carbon, ${counts.h} Hydrogen, ${counts.o} Oxygen, and ${counts.s} Sulfur atoms. What is this molecule?` }
+                            ]
+                        })
+                    });
+                    const cohereData = await cohereResponse.json();
+                    aiAnalysis.innerHTML = cohereData.message.content[0].text;
+                } catch (err) { aiAnalysis.innerHTML = "<p>Could not reach the AI database.</p>"; } 
+                finally { snapBtn.disabled = false; loadingText.style.display = "none"; }
+            }
+        }
+
+        // --- 4. AI TUTOR CHAT LOGIC ---
+        const chatInput = document.getElementById('chat-input');
+        const chatSend = document.getElementById('chat-send');
+        const chatHistory = document.getElementById('chat-history');
+
+        // Store chat history for context
+        let conversation = [
+            { 
+                role: "system", 
+                content: `You are a friendly, encouraging chemistry tutor for the JAHK Company Programme. Students have a physical STEM kit with specific colors: Carbon = Blue, Hydrogen = White, Oxygen = Black, Sulfur = Green. 
+                When a user asks how to build a molecule, reply with: 
+                1. The chemical formula.
+                2. A list of which colored pieces to use based on their specific kit.
+                3. A clear text-based ASCII diagram showing the molecular bonds. Wrap the ASCII diagram inside HTML <pre> tags so the formatting is preserved perfectly. Keep it concise.`
+            }
+        ];
+
+        async function sendMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            // 1. Add User message to UI
+            chatHistory.innerHTML += `<div class="msg msg-user">${text}</div>`;
+            chatInput.value = '';
+            chatSend.disabled = true;
+            
+            // Scroll to bottom
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+
+            // 2. Add to conversation history
+            conversation.push({ role: "user", content: text });
+
+            // 3. Add temporary typing indicator
+            const typingId = "typing-" + Date.now();
+            chatHistory.innerHTML += `<div id="${typingId}" class="msg msg-ai"><em>Typing...</em></div>`;
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+
+            const COHERE_API_KEY = "7fpoD6klpY1xHOpaOwZoC7kfGVlQqBbv4w7PQJam";
+
+            try {
+                // 4. Fetch from Cohere
+                const response = await fetch("https://api.cohere.com/v2/chat", {
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${COHERE_API_KEY}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: "command-r-plus-08-2024",
+                        messages: conversation
+                    })
+                });
+
+                const data = await response.json();
+                const aiReply = data.message.content[0].text;
+
+                // 5. Remove typing indicator and add real response
+                document.getElementById(typingId).remove();
+                chatHistory.innerHTML += `<div class="msg msg-ai">${aiReply}</div>`;
+                
+                // 6. Save AI reply to conversation history so it remembers!
+                conversation.push({ role: "assistant", content: aiReply });
+
+            } catch (err) {
+                document.getElementById(typingId).innerHTML = "⚠️ Sorry, I lost connection to the server.";
+                console.error(err);
+            } finally {
+                chatSend.disabled = false;
+                chatHistory.scrollTop = chatHistory.scrollHeight;
+                chatInput.focus();
+            }
+        }
+
+        // Trigger send on button click or Enter key
+        chatSend.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+    </script>
+</body>
+</html>
